@@ -1,0 +1,23 @@
+/* Shared labels for the dedicated CZN and ZZZ history links. */
+.game-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-width: 0;
+  height: 36px;
+  padding: 0 9px;
+  flex: none;
+  font: 600 10px/1 var(--display);
+  white-space: nowrap;
+}
+.game-nav img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 3px;
+  object-fit: cover;
+}
+.game-nav span { line-height: 1; }
