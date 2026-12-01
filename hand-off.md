@@ -1,6 +1,6 @@
 # hand-off — gacha-tracker
 
-Personal static web app tracking gacha currencies across 10 games. Converted from a Google Sheet. Single page, no backend, GitHub Pages.
+Personal static web app tracking gacha currencies across 10 games. Converted from a Google Sheet. Multi-page static site, no backend, GitHub Pages.
 
 ## Links & locations
 
@@ -14,9 +14,11 @@ Personal static web app tracking gacha currencies across 10 games. Converted fro
 
 ## How it works
 
-- `index.html` — CSS + JS inline. Renders one card per game from the `GAMES` array.
-- `czn.html` and `zzz.html` — CZN rescue and ZZZ S-Rank history pages. Both use `js/history-page.js` with separate game configs under `js/`.
-- All the math lives in `computePulls` / `computeResin` (DOM-free); `calc()` only reads the DOM, calls them, writes the DOM, then persists. Don't put math back into `calc()`.
+- `index.html` — tracker shell and pre-paint theme bootstrap. Loads `js/tracker-app.mjs` as an ES module.
+- `js/tracker-app.mjs` — DOM rendering, event handling, local persistence, backup, Drive sync, and theme behavior.
+- `js/tracker-core.mjs` — game configuration plus DOM-free calculations, validation, sync decisions, and formatters. This is the testable domain seam imported by the app and `test/calc.test.js`.
+- `czn.html` and `zzz.html` — CZN rescue and ZZZ S-Rank history pages. Both use `css/history.css` and `js/history-page.js`, with separate game configs under `js/`.
+- `computePulls` / `computeResin` live in the DOM-free `js/tracker-core.mjs`; `calc()` only reads the DOM, calls them, writes the DOM, then persists. Don't put math back into `calc()`.
 - `test/calc.test.js` — `node test/calc.test.js`; `test/czn.test.js` and `test/zzz.test.js` test both history configs (no dependencies).
 - `assets/*.jpg` — header art, slug = lowercase id (`stella-sora.jpg`); GFL2 uses the animated `assets/gfl2_banner.gif`. `czn.jpg` is reused as the hero band on `czn.html`. `assets/chars/*_s.png` are Lanczos-resized 64x64 transparent portraits used by the CZN pull log; keep the full-size originals alongside them.
 - Each card: header banner (game name + ⓘ infotip), result block (deficit / need / progress bar / eff. rolls), five stepper rows (Currency, Rolls, Tokens, Pity, Target — derived pull counts under each label), collapsible Resin timer (last value + timestamp → current / full-in / full-at / X-in).
@@ -92,23 +94,26 @@ Optional mirror of the ten `gacha-<ID>` values and CZN rescue history. Nothing c
   2. *OAuth consent screen*: External; add scope `.../auth/drive.appdata` (non-sensitive). Add yourself as a test user, or publish to Production (no verification needed for this scope).
   3. *Credentials* → Create OAuth client ID → **Web application**. Authorized JavaScript origins: `https://medawa01.github.io` (and `http://localhost:8080` for local testing — `file://` will not work). No redirect URI.
   4. Paste the client id into `GOOGLE_CLIENT_ID` at the top of the `cloud` section. A client id is public by design; it is fine in a public repo.
-- **Sync model:** `localStorage` stays the source of truth. `calc()` stamps `modified` (in `gacha-sync` = `{linked, modified, synced}`) only when a game's stored JSON really changed (the first write of defaults and the 30s timer don't count). Edits push after a 3s debounce; the app also syncs on start and when the tab becomes visible (>60s since last). `planSync()` (pure, in the pure-math section) decides: no remote → push; identical → settle stamps; remote older/equal → push; remote newer → pull, unless this device has unsynced edits or was never linked, then one `confirm()` (OK = take Drive, Cancel = overwrite Drive with this device). Last-write-wins uses device clocks.
+- **Sync model:** `localStorage` stays the source of truth. `calc()` stamps `modified` (in `gacha-sync` = `{linked, modified, synced}`) only when a game's stored JSON really changed (the first write of defaults and the 30s timer don't count). Edits push after a 3s debounce; the app also syncs on start and when the tab becomes visible (>60s since last). `planSync()` (pure, in `js/tracker-core.mjs`) decides: no remote → push; identical → settle stamps; remote older/equal → push; remote newer → pull, unless this device has unsynced edits or was never linked, then one `confirm()` (OK = take Drive, Cancel = overwrite Drive with this device). Last-write-wins uses device clocks.
 - **Button states** (`#syncBtn[data-state]`): `off` (dim) → click connects; `on` (accent) → click opens Sync now / Disconnect; `busy` pulses; `err` (coral) → click retries interactively. Disconnect revokes the in-memory token (if any), sets `linked:false`, keeps local values and leaves the Drive copy untouched.
 - **Not synced:** the theme (`gacha-theme`) stays per device.
 - **Gotchas:** the GIS popup needs a user gesture, so the libraries are warmed on button hover/focus; once the ~1h token expires, a silent re-auth can be blocked by the browser; the user just clicks the cloud. Edits made in the last 3s before closing the tab may not be pushed (next start reconciles). **Firefox:** `drivestore@0.2.1` (still the newest release) calls the `fetch` you pass it as a method of its own options object, which Gecko rejects with `TypeError: 'fetch' called on an object that does not implement interface Window` on every request — Chrome tolerates it, so an Edge-only check passes and the bug looks like a network/consent failure. `ensureLibs()` therefore passes `fetch:(…a)=>window.fetch(…a)`; keep that wrapper across drivestore bumps, and remember the catch-all now prints `Could not reach Google Drive (<real message>)`. Tests: the `planSync` decision table is in `test/calc.test.js` (8 cases: no remote, identical, Drive older/equal, never-linked, unsynced local edits, plain pull); the surrounding sync flow was exercised with a vm harness + fake store (first link, cancel, silent pull, push, conflict, corrupt remote).
 
 ## Anchors — grep these instead of reading the whole file
 
-`index.html` is ~790 lines / ~44KB, one file. Jump straight to a region rather than loading it all:
+`js/tracker-app.mjs` owns browser behavior; `js/tracker-core.mjs` owns shared rules. Jump to a named region rather than loading the whole app:
 
 - **CSS:** `/* --- tokens`, `--- page shell`, `--- tools`, `--- theme menu`, `--- cloud sync button states`, `--- card frame`, `--- header banner`, `--- card body`, `--- result block`, `--- input rows`, `--- resin panel`, `--- narrow cards`, `--- motion`
-- **JS:** `/* ===== data:`, `/* ===== pure math:`, `/* ===== helpers:`, `/* ===== view:`, `/* ===== update:`, `/* ===== backup:`, `/* ===== cloud:`, `/* ===== theme:`, `/* ===== startup:`
+- **History-page CSS:** shared in `css/history.css` for both `czn.html` and `zzz.html`.
+- **App JS:** `/* ===== helpers:`, `/* ===== view:`, `/* ===== update:`, `/* ===== backup:`, `/* ===== cloud:`, `/* ===== theme:`, `/* ===== startup:`
+- **Core JS:** game data and exported pure functions in `js/tracker-core.mjs`.
 - `loadState()` (startup section) is the single "storage → inputs" path: startup and import both call it, then `calcAll()`.
-- The **pure math** section is the seam: it has no DOM access, so it can be lifted out to its own file verbatim if the project ever grows a second page. `render()`/`calc()` are coupled by element ids (`<id>-defPulls`, `<id>-resin`, …) — keep any future split along the math/view line, not the render/calc line.
+- The **tracker core module** is the seam: it has no DOM or browser storage access, and is tested directly in Node. `render()`/`calc()` are coupled by element ids (`<id>-defPulls`, `<id>-resin`, …) — keep future splits along stable behavior seams rather than mechanically splitting functions.
 
 ## Tests
 
-- `node test/calc.test.js` — pure-math and cloud-shape checks (pull counts, deficit, clamps, resin regen, sync decisions, CZN validation/comparison, formatters, config sanity). `node test/czn.test.js` — CZN text parsing/formatting checks, including optional ego round-tripping and invalid entries. Both run in Node without browser/DOM stubs or dependencies. The tests extract the correct inline app script; `index.html` has a separate pre-paint theme script in `<head>`.
+- `node test/calc.test.js` — core calculations and cloud-shape checks (pull counts, deficit, clamps, resin regen, sync decisions, CZN validation/comparison, formatters, config sanity). `node test/czn.test.js` and `node test/zzz.test.js` cover history parsing and rules. All run in Node without browser/DOM stubs or dependencies.
+- `node test/entrypoint.test.js` — verifies the static page points to the browser module and its local imports resolve.
 - For layout/interaction changes still use the headless Edge check below; for math changes the node suite is enough.
 
 ## Workflow rules for this project

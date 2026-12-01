@@ -1,22 +1,9 @@
-/* Pure-math tests for index.html — no browser, no DOM stubs, no dependencies.
-   Run:  node test/calc.test.js
-
-   The inline script's init() is guarded by `typeof document !== "undefined"`,
-   so the whole script can be evaluated in node and only the newline-free parts
-   (GAMES / computePulls / computeResin / formatters) are exercised.            */
-const fs = require("fs");
-const path = require("path");
+/* Domain and sync-rule tests — no browser, no DOM stubs, no dependencies.
+   Run: node test/calc.test.js */
 const assert = require("assert");
 
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-/* index.html has two inline scripts: the pre-paint theme bootstrap in <head>
-   and the app script at the end of <body>. Take the app one (it holds GAMES). */
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-const app_src = scripts.find(s => s.includes("const GAMES"));
-if(!app_src) throw new Error("no app <script> found in index.html");
-
-const app = new Function(`${app_src}
-;return { GAMES, FIELDS, computePulls, computeResin, planSync, validCznPulls, validZzzPulls, sameCloud, fmtDur, fmtStamp };`)();
+async function main(){
+const app = await import("../js/tracker-core.mjs");
 
 let pass = 0, fail = 0;
 function is(name, got, want){
@@ -121,3 +108,6 @@ is("each game has defaults for every field",
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+}
+
+main().catch(error=>{ console.error(error); process.exitCode=1; });

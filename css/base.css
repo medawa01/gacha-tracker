@@ -3,7 +3,7 @@
   html{-webkit-tap-highlight-color:transparent;background:var(--page);}
   body{min-height:100vh;margin:0;background:var(--page);color:var(--txt);font:400 14px/1.4 var(--display);font-variant-numeric:tabular-nums;padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:1800px;margin-inline:auto;touch-action:manipulation;}
   header{position:relative;}
-  h1{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--display);margin:6px 0 14px;padding:0 260px 0 0;}
+  h1{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--display);margin:6px 0 14px;padding:0 284px 0 0;}
   h1::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none;}
   .foot{color:var(--muted);font:400 11px/1.4 var(--mono);text-align:center;margin:14px 0 0;}
   .games{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start;}
@@ -161,9 +161,41 @@
   .resin-btn{height:34px;padding-inline:10px;}
   .resin-right{font-size:12px;}
 
+  @media (max-width:480px){
+    h1{padding-right:0;margin-bottom:8px;}
+    .tools{
+      position:static;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      align-items:center;
+      width:100%;
+      gap:8px;
+    }
+    .tools .game-nav{
+      grid-column:span 2;
+      justify-content:flex-start;
+      width:100%;
+      height:44px;
+      overflow:hidden;
+    }
+    .tools .game-nav span{overflow:hidden;text-overflow:ellipsis;}
+    .tools .theme-wrap,.tools>.tool{justify-self:center;}
+  }
+  @media (max-width:360px){
+    .tools .game-nav[href="czn.html"] span,.tools .game-nav[href="zzz.html"] span{font-size:0;}
+    .tools .game-nav[href="czn.html"] span::after{content:"CZN history";font:600 10px/1 var(--display);}
+    .tools .game-nav[href="zzz.html"] span::after{content:"ZZZ history";font:600 10px/1 var(--display);}
+    .fields{grid-template-columns:minmax(0,1fr);}
+    .field:last-child{grid-column:auto;}
+  }
   @media (hover:none),(pointer:coarse),(max-width:600px){
     .step{opacity:.82;}
     .step:disabled{opacity:.28;}
+    .field{grid-template-rows:auto 44px;}
+    .stepper{height:44px;}
+    .sinput{height:44px;}
+    .step{top:0;width:44px;height:44px;}
+    .field:last-child{grid-template-rows:44px;}
   }
   @container (max-width:320px){
     .body{padding:9px;}
